@@ -40,5 +40,8 @@
         "handle": "queue-monitor",
         "changelogUrl": "https://raw.githubusercontent.com/verbb/queue-monitor/craft-5/CHANGELOG.md",
         "class": "verbb\\queuemonitor\\QueueMonitor"
+    },
+    "config": {
+        "sort-packages": true
     }
 }
