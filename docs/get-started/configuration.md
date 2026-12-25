@@ -2,7 +2,7 @@
 
 You can customise Queue Monitor’s settings using a PHP configuration file. This is optional: each setting has a default, so you only need to include the values you want to change.
 
-To override a setting, create `queue-monitor.php` in your Craft project’s `/config` directory and return an array of setting names and values. For example, the following will set the maximum retry count to five:
+To override a setting, create `queue-monitor.php` in your Craft project’s `/config` directory and return an array of setting names and values. For example, the following will allow up to five attempts for each job:
 
 ```php
 <?php
@@ -29,7 +29,9 @@ Whether to automatically restart a failed queue job.
 
 **Type:** `int` · **Default:** `3`
 
-The number of retries a failed job should retry until.
+The maximum number of times to attempt a job when [`restartFailedJobs`](#restartfailedjobs) is on, including the first attempt. For example, `3` allows two retries after the first failure.
+
+Jobs that define their own retry rules aren't affected by this setting or [`restartInterval`](#restartinterval).
 :::
 
 ::: reference
@@ -37,7 +39,7 @@ The number of retries a failed job should retry until.
 
 **Type:** `int` · **Default:** `10`
 
-The number seconds between retries.
+The number of seconds to wait before a failed job can be retried. The retry starts the next time the queue runs after that.
 :::
 
 ::: reference
@@ -45,7 +47,7 @@ The number seconds between retries.
 
 **Type:** `bool` · **Default:** `false`
 
-Whether to send an email to notify users when a queue job has failed.
+Whether to send an email to notify users the first time a queue job fails. No further email is sent if its automatic retries fail too.
 :::
 
 ::: reference
