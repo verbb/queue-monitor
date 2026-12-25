@@ -8,10 +8,14 @@ use Craft;
 use craft\base\Component;
 use craft\db\Query;
 use craft\db\Table;
+use craft\helpers\DateTimeHelper;
+use craft\helpers\Db;
 use craft\helpers\UrlHelper;
+use craft\queue\Queue;
 
 use yii\db\Expression;
 use yii\queue\ExecEvent;
+use yii\queue\RetryableJobInterface;
 
 use RuntimeException;
 use Throwable;
@@ -34,6 +38,32 @@ class Service extends Component
 
     // Public Methods
     // =========================================================================
+
+    public function scheduleRetry(ExecEvent $event): void
+    {
+        $settings = QueueMonitor::$plugin->getSettings();
+        $queue = $event->sender;
+
+        // Jobs with their own retry rules keep their own timing, as `restartMaxTries` doesn't apply to them either.
+        if (!$event->retry || !$settings->getRestartFailedJobs() || $event->job instanceof RetryableJobInterface) {
+            return;
+        }
+
+        if (!$queue instanceof Queue || $queue !== Craft::$app->getQueue()) {
+            return;
+        }
+
+        // Craft keeps a failed attempt reserved until its TTR has passed since `timeUpdated`, and has no retry delay of its own.
+        // Moving `timeUpdated` makes that reservation end after the interval, without changing the job's TTR.
+        // If another worker has since picked up the job, the attempt won't match and its reservation is left alone.
+        Db::update($queue->tableName, [
+            'timeUpdated' => DateTimeHelper::currentTimeStamp() - (int)$event->ttr + $settings->restartInterval,
+        ], [
+            'and',
+            ['id' => $event->id, 'attempt' => $event->attempt],
+            ['not', ['timeUpdated' => null]],
+        ], [], false, $queue->db);
+    }
 
     public function sendFailedJobEmail(ExecEvent $event): void
     {
