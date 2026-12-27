@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.11 - 2026-12-28
 
 ### Fixed
 - Fixed the “Retry Interval” setting not being used, so failed jobs were retried after their time limit (five minutes by default) instead of the number of seconds you set.
